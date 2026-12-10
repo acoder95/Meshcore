@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>چت امن دو نفره</title>
+<style>
+  body { font-family: Tahoma, sans-serif; background: #1e1e2e; color: #cdd6f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+  #app { width: 100%; max-width: 500px; background: #313244; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  h2 { text-align: center; margin-top: 0; color: #89b4fa; }
+  input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: none; box-sizing: border-box; font-family: inherit; }
+  input { background: #45475a; color: white; outline: none; }
+  button { background: #89b4fa; color: #1e1e2e; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  button:hover { background: #b4befe; }
+  #chat-box { height: 300px; overflow-y: auto; background: #11111b; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #45475a; }
+  .msg { margin-bottom: 8px; padding: 8px; border-radius: 6px; max-width: 80%; word-wrap: break-word; }
+  .msg.me { background: #89b4fa; color: #1e1e2e; margin-left: auto; }
+  .msg.them { background: #45475a; color: white; margin-right: auto; }
+  .hidden { display: none; }
+  #status { text-align: center; font-size: 0.9em; margin-bottom: 10px; color: #f9e2af; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <h2>🔒 چت امن دو نفره</h2>
+  
+  <!-- مرحله ۱: اتصال -->
+  <div id="setup">
+    <p style="text-align:center; font-size:0.9em;">یک شناسه برای خودت بساز و برای دوستت بفرست:</p>
+    <input type="text" id="my-id" placeholder="شناسه دلخواه (مثلاً 1234)" maxlength="8">
+    <button onclick="startHost()">ساخت اتاق چت</button>
+    <hr style="border-color:#45475a; margin: 20px 0;">
+    <p style="text-align:center; font-size:0.9em;">یا شناسه دوستت را وارد کن:</p>
+    <input type="text" id="peer-id" placeholder="شناسه دوستت را وارد کن">
+    <button onclick="joinHost()">اتصال به دوست</button>
+  </div>
+
+  <!-- مرحله ۲: چت -->
+  <div id="chat-area" class="hidden">
+    <div id="status">در حال اتصال...</div>
+    <div id="chat-box"></div>
+    <input type="text" id="msg-input" placeholder="پیامت را بنویس..." onkeypress="if(event.key==='Enter') sendMsg()">
+    <button onclick="sendMsg()">ارسال</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.0/dist/peerjs.min.js"></script>
+<script>
+  let peer, conn;
+
+  // شروع به عنوان میزبان (کسی که منتظر می‌ماند)
+  function startHost() {
+    const id = document.getElementById('my-id').value.trim();
+    if (!id) return alert('یک شناسه وارد کن');
+    
+    peer = new Peer(id);
+    peer.on('open', () => {
+      document.getElementById('setup').classList.add('hidden');
+      document.getElementById('chat-area').classList.remove('hidden');
+      document.getElementById('status').innerText = 'منتظر اتصال دوستت هستی... (شناسه: ' + id + ')';
+    });
+    peer.on('connection', (connection) => {
+      conn = connection;
+      setupConnection();
+    });
+    peer.on('error', (err) => alert('خطا: ' + err.message));
+  }
+
+  // اتصال به میزبان (کسی که شناسه دوست را دارد)
+  function joinHost() {
+    const targetId = document.getElementById('peer-id').value.trim();
+    if (!targetId) return alert('شناسه دوستت را وارد کن');
+
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(targetId);
+      setupConnection();
+      document.getElementById('setup').classList.add('hidden');
+      document.getElementById('chat-area').classList.remove('hidden');
+      document.getElementById('status').innerText = 'در حال اتصال به ' + targetId + '...';
+    });
+    peer.on('error', (err) => alert('خطا: ' + err.message));
+  }
+
+  // تنظیمات اتصال
+  function setupConnection() {
+    conn.on('open', () => {
+      document.getElementById('status').innerText = '✅ متصل شد!';
+    });
+    conn.on('data', (data) => {
+      addMessage(data, 'them');
+    });
+    conn.on('close', () => {
+      document.getElementById('status').innerText = '❌ اتصال قطع شد.';
+    });
+  }
+
+  // ارسال پیام
+  function sendMsg() {
+    const input = document.getElementById('msg-input');
+    const text = input.value.trim();
+    if (text && conn && conn.open) {
+      conn.send(text);
+      addMessage(text, 'me');
+      input.value = '';
+    }
+  }
+
+  // نمایش پیام در صفحه
+  function addMessage(text, type) {
+    const box = document.getElementById('chat-box');
+    const div = document.createElement('div');
+    div.className = 'msg ' + type;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+</script>
+
+</body>
+  </html>
