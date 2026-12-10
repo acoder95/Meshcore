@@ -3,118 +3,204 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>چت امن دو نفره</title>
+<title>بازی دوز آنلاین</title>
 <style>
-  body { font-family: Tahoma, sans-serif; background: #1e1e2e; color: #cdd6f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-  #app { width: 100%; max-width: 500px; background: #313244; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-  h2 { text-align: center; margin-top: 0; color: #89b4fa; }
-  input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: none; box-sizing: border-box; font-family: inherit; }
-  input { background: #45475a; color: white; outline: none; }
-  button { background: #89b4fa; color: #1e1e2e; font-weight: bold; cursor: pointer; transition: 0.2s; }
-  button:hover { background: #b4befe; }
-  #chat-box { height: 300px; overflow-y: auto; background: #11111b; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #45475a; }
-  .msg { margin-bottom: 8px; padding: 8px; border-radius: 6px; max-width: 80%; word-wrap: break-word; }
-  .msg.me { background: #89b4fa; color: #1e1e2e; margin-left: auto; }
-  .msg.them { background: #45475a; color: white; margin-right: auto; }
+  body { font-family: Tahoma, sans-serif; background: #f0f4f8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; color: #333; }
+  #app { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 90%; max-width: 400px; text-align: center; }
+  h2 { color: #2c3e50; margin-bottom: 20px; }
+  input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  button { width: 95%; padding: 12px; margin: 5px 0; background: #3498db; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
+  button:hover { background: #2980b9; }
+  button:disabled { background: #bdc3c7; cursor: not-allowed; }
+  #game-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 20px auto; width: 300px; height: 300px; }
+  .cell { background: #ecf0f1; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 3em; font-weight: bold; cursor: pointer; transition: 0.2s; user-select: none; }
+  .cell:hover { background: #e0e6ed; }
+  .cell.X { color: #e74c3c; }
+  .cell.O { color: #27ae60; }
+  #status { font-weight: bold; margin-bottom: 10px; color: #2c3e50; }
   .hidden { display: none; }
-  #status { text-align: center; font-size: 0.9em; margin-bottom: 10px; color: #f9e2af; }
 </style>
 </head>
 <body>
 
 <div id="app">
-  <h2>🔒 چت امن دو نفره</h2>
+  <h2>🎮 بازی دوز آنلاین</h2>
   
-  <!-- مرحله ۱: اتصال -->
+  <!-- بخش ورود و اتصال -->
   <div id="setup">
-    <p style="text-align:center; font-size:0.9em;">یک شناسه برای خودت بساز و برای دوستت بفرست:</p>
-    <input type="text" id="my-id" placeholder="شناسه دلخواه (مثلاً 1234)" maxlength="8">
-    <button onclick="startHost()">ساخت اتاق چت</button>
-    <hr style="border-color:#45475a; margin: 20px 0;">
-    <p style="text-align:center; font-size:0.9em;">یا شناسه دوستت را وارد کن:</p>
-    <input type="text" id="peer-id" placeholder="شناسه دوستت را وارد کن">
-    <button onclick="joinHost()">اتصال به دوست</button>
+    <p style="font-size: 0.9em; color: #666;">برای بازی، یکی اتاق بسازد و دیگری متصل شود.</p>
+    <input type="text" id="player-name" placeholder="نام شما (مثلاً علی)" maxlength="15">
+    <input type="text" id="room-code" placeholder="کد اتاق (مثلاً 1234)" maxlength="8">
+    <button onclick="createRoom()">ساخت اتاق (میزبان)</button>
+    <button onclick="joinRoom()">اتصال به اتاق (مهمان)</button>
   </div>
 
-  <!-- مرحله ۲: چت -->
-  <div id="chat-area" class="hidden">
+  <!-- بخش بازی -->
+  <div id="game-area" class="hidden">
     <div id="status">در حال اتصال...</div>
-    <div id="chat-box"></div>
-    <input type="text" id="msg-input" placeholder="پیامت را بنویس..." onkeypress="if(event.key==='Enter') sendMsg()">
-    <button onclick="sendMsg()">ارسال</button>
+    <div id="game-board">
+      <div class="cell" onclick="makeMove(0)"></div>
+      <div class="cell" onclick="makeMove(1)"></div>
+      <div class="cell" onclick="makeMove(2)"></div>
+      <div class="cell" onclick="makeMove(3)"></div>
+      <div class="cell" onclick="makeMove(4)"></div>
+      <div class="cell" onclick="makeMove(5)"></div>
+      <div class="cell" onclick="makeMove(6)"></div>
+      <div class="cell" onclick="makeMove(7)"></div>
+      <div class="cell" onclick="makeMove(8)"></div>
+    </div>
+    <button onclick="resetGame()" style="background: #e67e22; margin-top: 10px;">شروع مجدد</button>
   </div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.0/dist/peerjs.min.js"></script>
 <script>
   let peer, conn;
+  let myName = "";
+  let myRole = ""; // 'host' یا 'guest'
+  let mySymbol = ""; // 'X' یا 'O'
+  let board = ["", "", "", "", "", "", "", "", ""];
+  let isMyTurn = false;
+  let gameActive = false;
 
-  // شروع به عنوان میزبان (کسی که منتظر می‌ماند)
-  function startHost() {
-    const id = document.getElementById('my-id').value.trim();
-    if (!id) return alert('یک شناسه وارد کن');
+  // شروع به عنوان میزبان
+  function createRoom() {
+    myName = document.getElementById('player-name').value.trim();
+    const room = document.getElementById('room-code').value.trim();
+    if (!myName || !room) return alert('نام و کد اتاق را وارد کنید');
+
+    myRole = 'host';
+    mySymbol = 'X'; // میزبان همیشه X است
+    peer = new Peer(room);
     
-    peer = new Peer(id);
     peer.on('open', () => {
       document.getElementById('setup').classList.add('hidden');
-      document.getElementById('chat-area').classList.remove('hidden');
-      document.getElementById('status').innerText = 'منتظر اتصال دوستت هستی... (شناسه: ' + id + ')';
+      document.getElementById('game-area').classList.remove('hidden');
+      document.getElementById('status').innerText = 'منتظر اتصال حریف...';
     });
+    
     peer.on('connection', (connection) => {
       conn = connection;
       setupConnection();
     });
-    peer.on('error', (err) => alert('خطا: ' + err.message));
+    peer.on('error', (err) => alert('خطا: ' + err.message + '\nشاید این کد اتاق قبلاً استفاده شده است.'));
   }
 
-  // اتصال به میزبان (کسی که شناسه دوست را دارد)
-  function joinHost() {
-    const targetId = document.getElementById('peer-id').value.trim();
-    if (!targetId) return alert('شناسه دوستت را وارد کن');
+  // اتصال به میزبان
+  function joinRoom() {
+    myName = document.getElementById('player-name').value.trim();
+    const room = document.getElementById('room-code').value.trim();
+    if (!myName || !room) return alert('نام و کد اتاق را وارد کنید');
 
+    myRole = 'guest';
+    mySymbol = 'O'; // مهمان همیشه O است
     peer = new Peer();
+    
     peer.on('open', () => {
-      conn = peer.connect(targetId);
+      conn = peer.connect(room);
       setupConnection();
       document.getElementById('setup').classList.add('hidden');
-      document.getElementById('chat-area').classList.remove('hidden');
-      document.getElementById('status').innerText = 'در حال اتصال به ' + targetId + '...';
+      document.getElementById('game-area').classList.remove('hidden');
+      document.getElementById('status').innerText = 'در حال اتصال به اتاق...';
     });
-    peer.on('error', (err) => alert('خطا: ' + err.message));
+    peer.on('error', (err) => alert('خطا در اتصال: ' + err.message));
   }
 
-  // تنظیمات اتصال
+  // تنظیمات ارتباط
   function setupConnection() {
     conn.on('open', () => {
-      document.getElementById('status').innerText = '✅ متصل شد!';
+      document.getElementById('status').innerText = '✅ متصل شد! شما ' + mySymbol + ' هستید.';
+      gameActive = true;
+      if (myRole === 'host') {
+        isMyTurn = true;
+        document.getElementById('status').innerText += ' (نوبت شماست)';
+      } else {
+        isMyTurn = false;
+        document.getElementById('status').innerText += ' (منتظر حرکت حریف)';
+        conn.send({ type: 'name', name: myName });
+      }
     });
+
     conn.on('data', (data) => {
-      addMessage(data, 'them');
+      if (data.type === 'move') {
+        updateBoard(data.index, data.symbol);
+        checkWinner();
+        if (gameActive) {
+          isMyTurn = true;
+          document.getElementById('status').innerText = 'نوبت شماست (' + mySymbol + ')';
+        }
+      } else if (data.type === 'reset') {
+        resetBoard();
+        isMyTurn = (myRole === 'host');
+        document.getElementById('status').innerText = 'بازی شروع شد! نوبت ' + (isMyTurn ? 'شما' : 'حریف') + ' است.';
+      }
     });
+
     conn.on('close', () => {
       document.getElementById('status').innerText = '❌ اتصال قطع شد.';
+      gameActive = false;
     });
   }
 
-  // ارسال پیام
-  function sendMsg() {
-    const input = document.getElementById('msg-input');
-    const text = input.value.trim();
-    if (text && conn && conn.open) {
-      conn.send(text);
-      addMessage(text, 'me');
-      input.value = '';
+  // حرکت دادن
+  function makeMove(index) {
+    if (!gameActive || !isMyTurn || board[index] !== "") return;
+    
+    // حرکت خودم
+    updateBoard(index, mySymbol);
+    conn.send({ type: 'move', index: index, symbol: mySymbol });
+    isMyTurn = false;
+    document.getElementById('status').innerText = 'منتظر حرکت حریف...';
+    checkWinner();
+  }
+
+  // به‌روزرسانی تخته
+  function updateBoard(index, symbol) {
+    board[index] = symbol;
+    const cell = document.querySelectorAll('.cell')[index];
+    cell.innerText = symbol;
+    cell.classList.add(symbol);
+  }
+
+  // بررسی برنده
+  function checkWinner() {
+    const winPatterns = [
+      [0,1,2], [3,4,5], [6,7,8], // ردیف‌ها
+      [0,3,6], [1,4,7], [2,5,8], // ستون‌ها
+      [0,4,8], [2,4,6]           // قطرها
+    ];
+    
+    for (let pattern of winPatterns) {
+      const [a,b,c] = pattern;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        gameActive = false;
+        document.getElementById('status').innerText = '🏆 برنده: ' + (board[a] === mySymbol ? 'شما!' : 'حریف!');
+        return;
+      }
+    }
+    
+    if (!board.includes("")) {
+      gameActive = false;
+      document.getElementById('status').innerText = '🤝 مساوی شد!';
     }
   }
 
-  // نمایش پیام در صفحه
-  function addMessage(text, type) {
-    const box = document.getElementById('chat-box');
-    const div = document.createElement('div');
-    div.className = 'msg ' + type;
-    div.textContent = text;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
+  // ریست کردن بازی
+  function resetGame() {
+    if (!conn || !conn.open) return;
+    resetBoard();
+    conn.send({ type: 'reset' });
+    isMyTurn = (myRole === 'host');
+    document.getElementById('status').innerText = 'بازی شروع شد! نوبت ' + (isMyTurn ? 'شما' : 'حریف') + ' است.';
+  }
+
+  function resetBoard() {
+    board = ["", "", "", "", "", "", "", "", ""];
+    gameActive = true;
+    document.querySelectorAll('.cell').forEach(c => {
+      c.innerText = "";
+      c.classList.remove('X', 'O');
+    });
   }
 </script>
 
