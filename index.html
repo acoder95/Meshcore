@@ -10,26 +10,37 @@
   /* صفحه ورود */
   #setup { text-align: center; background: #313244; padding: 20px; border-radius: 12px; width: 100%; max-width: 350px; margin-top: 50px; }
   input { width: 90%; padding: 12px; margin: 10px 0; border: none; border-radius: 6px; background: #45475a; color: white; font-family: inherit; text-align: center; }
-  button { width: 95%; padding: 12px; margin: 5px 0; background: #89b4fa; color: #1e1e2e; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
-  button:hover { background: #b4befe; }
+  #setup button { width: 95%; padding: 12px; margin: 5px 0; background: #89b4fa; color: #1e1e2e; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
   
   /* صفحه بی‌سیم */
-  #walkie-talkie { display: none; flex-direction: column; width: 100%; max-width: 400px; height: 100%; }
+  #walkie-talkie { display: none; flex-direction: column; width: 100%; max-width: 450px; height: 100%; }
   #status-bar { text-align: center; background: #313244; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-weight: bold; color: #a6e3a1; }
   
-  #messages { flex: 1; overflow-y: auto; background: #11111b; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-  .audio-msg { background: #313244; padding: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 5px; max-width: 90%; }
-  .audio-msg.me { background: #45475a; align-self: flex-end; }
-  .audio-msg.them { background: #313244; align-self: flex-start; }
-  .audio-msg span { font-size: 0.8em; color: #a6e3a1; font-weight: bold; }
-  audio { width: 100%; height: 40px; outline: none; }
+  #messages { flex: 1; overflow-y: auto; background: #11111b; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+  
+  /* 🎵 استایل قالب اختصاصی صدا */
+  .audio-card { background: #313244; padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; width: 100%; box-sizing: border-box; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+  .audio-card.me { background: #45475a; }
+  
+  .play-btn { width: 55px; height: 55px; border-radius: 50%; background: #a6e3a1; color: #1e1e2e; border: none; font-size: 1.5em; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; padding-right: 5px; }
+  .play-btn.playing { background: #f38ba8; padding-right: 0; }
+  
+  .audio-info { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .audio-title { font-size: 0.9em; font-weight: bold; color: #cdd6f4; }
+  .audio-card.me .audio-title { color: #1e1e2e; }
+  
+  /* نوار پیشرفت صدا */
+  .progress-bar-container { width: 100%; height: 8px; background: #11111b; border-radius: 4px; cursor: pointer; overflow: hidden; }
+  .progress-bar { height: 100%; background: #89b4fa; width: 0%; border-radius: 4px; transition: width 0.1s linear; }
+  
+  .time { font-size: 0.75em; color: #6c7086; align-self: flex-end; }
   
   /* دکمه میکروفون */
   #mic-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0; position: relative; }
-  #timer { font-size: 1.5em; font-weight: bold; color: #f38ba8; margin-bottom: 10px; display: none; }
-  #mic-btn { width: 80px; height: 80px; border-radius: 50%; background: #f38ba8; color: white; border: none; font-size: 2em; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform 0.1s; box-shadow: 0 4px 15px rgba(243, 139, 168, 0.4); }
+  #timer { font-size: 1.8em; font-weight: bold; color: #f38ba8; margin-bottom: 10px; display: none; }
+  #mic-btn { width: 90px; height: 90px; border-radius: 50%; background: #f38ba8; color: white; border: none; font-size: 2.5em; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform 0.1s; box-shadow: 0 4px 15px rgba(243, 139, 168, 0.4); }
   #mic-btn:active, #mic-btn.recording { transform: scale(0.9); background: #e64553; box-shadow: 0 0 20px #e64553; }
-  #mic-hint { font-size: 0.8em; color: #6c7086; margin-top: 10px; }
+  #mic-hint { font-size: 0.85em; color: #a6adc8; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -62,20 +73,18 @@
   let isRecording = false;
   let recordTimer;
   let timeLeft = 10;
+  let currentlyPlayingAudio = null; // برای متوقف کردن صدای قبلی هنگام پخش صدای جدید
 
   const micBtn = document.getElementById('mic-btn');
   const timerEl = document.getElementById('timer');
   const hintEl = document.getElementById('mic-hint');
 
-  // مدیریت رویدادهای لمس و کلیک برای موبایل و دسکتاپ
   micBtn.addEventListener('touchstart', startRecording, { passive: false });
   micBtn.addEventListener('touchend', stopRecording);
   micBtn.addEventListener('touchcancel', stopRecording);
   micBtn.addEventListener('mousedown', startRecording);
   micBtn.addEventListener('mouseup', stopRecording);
   micBtn.addEventListener('mouseleave', stopRecording);
-
-  // جلوگیری از منوی کلیک راست در حین نگه داشتن
   micBtn.addEventListener('contextmenu', e => e.preventDefault());
 
   function createRoom() {
@@ -96,7 +105,7 @@
       setupConnection();
     });
     
-    peer.on('error', (err) => alert('خطا: ' + err.message + '\nشاید این کد اتاق قبلاً استفاده شده است.'));
+    peer.on('error', (err) => alert('خطا: ' + err.message));
   }
 
   function joinRoom() {
@@ -120,10 +129,8 @@
   function setupConnection() {
     conn.on('open', () => {
       document.getElementById('status-bar').innerText = '✅ متصل شد! می‌توانید صحبت کنید.';
-      document.getElementById('status-bar').style.color = '#a6e3a1';
     });
 
-    // دریافت پیام صوتی از حریف
     conn.on('data', (data) => {
       if (data.type === 'audio') {
         addAudioToUI(data.data, 'them');
@@ -136,7 +143,6 @@
     });
   }
 
-  // شروع ضبط صدا
   async function startRecording(e) {
     if (e) e.preventDefault();
     if (isRecording || !conn || !conn.open) return;
@@ -156,54 +162,41 @@
         reader.readAsDataURL(audioBlob);
         reader.onloadend = () => {
           const base64data = reader.result;
-          
-          // نمایش در صفحه خودم
           addAudioToUI(base64data, 'me');
-          
-          // ارسال برای حریف
           if (conn && conn.open) {
             conn.send({ type: 'audio', data: base64data });
           }
         };
-        
-        // خاموش کردن میکروفون برای آزاد کردن منابع
         stream.getTracks().forEach(track => track.stop());
       };
 
       mediaRecorder.start();
       isRecording = true;
       
-      // تغییر ظاهر دکمه
       micBtn.classList.add('recording');
       timerEl.style.display = 'block';
       hintEl.innerText = 'در حال ضبط... دکمه را رها کنید';
       
-      // شروع تایمر ۱۰ ثانیه‌ای
       timeLeft = 10;
       timerEl.innerText = timeLeft;
       
       recordTimer = setInterval(() => {
         timeLeft--;
         timerEl.innerText = timeLeft;
-        if (timeLeft <= 0) {
-          stopRecording();
-        }
+        if (timeLeft <= 0) stopRecording();
       }, 1000);
 
     } catch (err) {
-      alert('دسترسی به میکروفون امکان‌پذیر نیست. لطفاً مجوز دهید.');
-      console.error(err);
+      alert('دسترسی به میکروفون امکان‌پذیر نیست.');
     }
   }
 
-  // توقف ضبط
   function stopRecording() {
     if (!isRecording) return;
     
     clearInterval(recordTimer);
     isRecording = false;
     
-    // بازگرداندن ظاهر دکمه
     micBtn.classList.remove('recording');
     timerEl.style.display = 'none';
     hintEl.innerText = 'برای ضبط، دکمه را نگه دارید';
@@ -213,26 +206,101 @@
     }
   }
 
-  // افزودن پلیر به صفحه
+  // 🎵 ساخت قالب اختصاصی صدا
   function addAudioToUI(base64Audio, sender) {
     const messagesDiv = document.getElementById('messages');
     
-    const msgDiv = document.createElement('div');
-    msgDiv.className = 'audio-msg ' + sender;
+    // ساخت کانتینر اصلی
+    const card = document.createElement('div');
+    card.className = 'audio-card ' + sender;
     
-    const label = document.createElement('span');
-    label.innerText = sender === 'me' ? '🎤 صدای شما:' : '🎧 صدای حریف:';
+    // دکمه پلی
+    const playBtn = document.createElement('button');
+    playBtn.className = 'play-btn';
+    playBtn.innerHTML = '▶';
     
-    const audioEl = document.createElement('audio');
-    audioEl.controls = true;
-    audioEl.src = base64Audio;
+    // بخش اطلاعات (عنوان و نوار پیشرفت)
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'audio-info';
     
-    msgDiv.appendChild(label);
-    msgDiv.appendChild(audioEl);
-    messagesDiv.appendChild(msgDiv);
+    const title = document.createElement('div');
+    title.className = 'audio-title';
+    title.innerText = sender === 'me' ? '🎤 صدای شما' : '🎧 صدای حریف';
     
-    // اسکرول خودکار به پایین
+    const progressContainer = document.createElement('div');
+    progressContainer.className = 'progress-bar-container';
+    
+    const progressBar = document.createElement('div');
+    progressBar.className = 'progress-bar';
+    
+    const timeEl = document.createElement('div');
+    timeEl.className = 'time';
+    timeEl.innerText = '0:00';
+    
+    progressContainer.appendChild(progressBar);
+    infoDiv.appendChild(title);
+    infoDiv.appendChild(progressContainer);
+    infoDiv.appendChild(timeEl);
+    
+    card.appendChild(playBtn);
+    card.appendChild(infoDiv);
+    messagesDiv.appendChild(card);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    // ساخت آبجکت صوتی مخفی
+    const audio = new Audio(base64Audio);
+
+    // رویداد کلیک روی دکمه پلی
+    playBtn.onclick = () => {
+      // اگر صدای دیگه‌ای در حال پخشه، متوقفش کن
+      if (currentlyPlayingAudio && currentlyPlayingAudio !== audio) {
+        currentlyPlayingAudio.pause();
+        // برگرداندن آیکون پلی به دکمه‌های قبلی (با یک ترفند ساده)
+        document.querySelectorAll('.play-btn').forEach(btn => {
+          if(btn !== playBtn) { btn.innerHTML = '▶'; btn.classList.remove('playing'); }
+        });
+      }
+
+      if (audio.paused) {
+        audio.play();
+        playBtn.innerHTML = '⏸';
+        playBtn.classList.add('playing');
+        currentlyPlayingAudio = audio;
+      } else {
+        audio.pause();
+        playBtn.innerHTML = '▶';
+        playBtn.classList.remove('playing');
+      }
+    };
+
+    // به‌روزرسانی نوار پیشرفت زمان
+    audio.ontimeupdate = () => {
+      const percent = (audio.currentTime / audio.duration) * 100;
+      progressBar.style.width = percent + '%';
+      
+      const mins = Math.floor(audio.currentTime / 60);
+      const secs = Math.floor(audio.currentTime % 60);
+      timeEl.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    };
+
+    // وقتی صدا تموم شد
+    audio.onended = () => {
+      playBtn.innerHTML = '▶';
+      playBtn.classList.remove('playing');
+      progressBar.style.width = '0%';
+      timeEl.innerText = '0:00';
+      currentlyPlayingAudio = null;
+    };
+    
+    // کلیک روی نوار پیشرفت برای جلو و عقب بردن
+    progressContainer.onclick = (e) => {
+      const rect = progressContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const percentClicked = clickX / rect.width;
+      if (audio.duration) {
+        audio.currentTime = percentClicked * audio.duration;
+      }
+    };
   }
 </script>
 
