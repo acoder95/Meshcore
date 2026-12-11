@@ -2,285 +2,239 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>بازی حافظه</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>بی‌سیم آنلاین</title>
 <style>
-  /* طراحی ساده و دست‌ساز */
-  body { font-family: Tahoma, Arial, sans-serif; background-color: #f0f0f0; color: #333; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; box-sizing: border-box; }
-  .container { background-color: #fff; border: 2px solid #ccc; border-radius: 8px; padding: 15px; width: 100%; max-width: 400px; text-align: center; }
+  body { font-family: Tahoma, sans-serif; background: #1e1e2e; color: #cdd6f4; display: flex; flex-direction: column; align-items: center; height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; overflow: hidden; }
   
-  /* بخش لودینگ */
-  #loading { display: flex; flex-direction: column; align-items: center; }
-  .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
-  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-  /* بخش بازی */
-  #game { display: none; }
-  .scoreboard { display: flex; justify-content: space-between; background: #eee; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; border: 1px solid #ccc; }
-  .score-box { font-size: 1.1em; }
+  /* صفحه ورود */
+  #setup { text-align: center; background: #313244; padding: 20px; border-radius: 12px; width: 100%; max-width: 350px; margin-top: 50px; }
+  input { width: 90%; padding: 12px; margin: 10px 0; border: none; border-radius: 6px; background: #45475a; color: white; font-family: inherit; text-align: center; }
+  button { width: 95%; padding: 12px; margin: 5px 0; background: #89b4fa; color: #1e1e2e; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
+  button:hover { background: #b4befe; }
   
-  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
-  .card { background-color: #3498db; border-radius: 6px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 2em; cursor: pointer; user-select: none; color: transparent; border: 2px solid #2980b9; transition: background 0.2s; }
-  .card:active { transform: scale(0.95); }
-  .card.flipped, .card.matched { background-color: #fff; color: #333; border-color: #ccc; cursor: default; }
-  .card.matched { background-color: #d4edda; border-color: #c3e6cb; }
+  /* صفحه بی‌سیم */
+  #walkie-talkie { display: none; flex-direction: column; width: 100%; max-width: 400px; height: 100%; }
+  #status-bar { text-align: center; background: #313244; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-weight: bold; color: #a6e3a1; }
   
-  #status { font-size: 1em; color: #555; margin-top: 10px; height: 20px; }
+  #messages { flex: 1; overflow-y: auto; background: #11111b; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .audio-msg { background: #313244; padding: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 5px; max-width: 90%; }
+  .audio-msg.me { background: #45475a; align-self: flex-end; }
+  .audio-msg.them { background: #313244; align-self: flex-start; }
+  .audio-msg span { font-size: 0.8em; color: #a6e3a1; font-weight: bold; }
+  audio { width: 100%; height: 40px; outline: none; }
+  
+  /* دکمه میکروفون */
+  #mic-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0; position: relative; }
+  #timer { font-size: 1.5em; font-weight: bold; color: #f38ba8; margin-bottom: 10px; display: none; }
+  #mic-btn { width: 80px; height: 80px; border-radius: 50%; background: #f38ba8; color: white; border: none; font-size: 2em; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform 0.1s; box-shadow: 0 4px 15px rgba(243, 139, 168, 0.4); }
+  #mic-btn:active, #mic-btn.recording { transform: scale(0.9); background: #e64553; box-shadow: 0 0 20px #e64553; }
+  #mic-hint { font-size: 0.8em; color: #6c7086; margin-top: 10px; }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <!-- صفحه لودینگ -->
-  <div id="loading">
-    <div class="spinner"></div>
-    <div id="loading-text">در حال پیدا کردن حریف...</div>
-  </div>
+<div id="setup">
+  <h2>📻 بی‌سیم آنلاین</h2>
+  <p>برای اتصال، یکی اتاق می‌سازد و دیگری وصل می‌شود.</p>
+  <input type="text" id="room-code" placeholder="کد اتاق (مثلاً 1234)" maxlength="8">
+  <button onclick="createRoom()">ساخت اتاق (میزبان)</button>
+  <button onclick="joinRoom()">اتصال به اتاق (مهمان)</button>
+</div>
 
-  <!-- صفحه بازی -->
-  <div id="game">
-    <div class="scoreboard">
-      <div class="score-box">شما: <span id="my-score">0</span></div>
-      <div class="score-box">حریف: <span id="op-score">0</span></div>
-    </div>
-    <div class="board" id="board"></div>
-    <div id="status">نوبت شماست</div>
+<div id="walkie-talkie">
+  <div id="status-bar">در حال اتصال...</div>
+  <div id="messages"></div>
+  
+  <div id="mic-container">
+    <div id="timer">۱۰</div>
+    <button id="mic-btn">🎤</button>
+    <div id="mic-hint">برای ضبط، دکمه را نگه دارید</div>
   </div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.0/dist/peerjs.min.js"></script>
 <script>
-  // 🎯 تنظیمات اتاق عمومی (همه به این آی‌دی وصل می‌شن)
-  const ROOM_ID = 'bazi-hafez-e-online-1403';
-  
   let peer, conn;
-  let role = ''; // host یا guest
-  let turn = 'host';
-  let hostScore = 0;
-  let guestScore = 0;
-  
-  const symbols = ['🍎', '🍌', '🍇', '🍒', '🍋', '🍉'];
-  let deck = [];
-  let matched = Array(12).fill(false);
-  let revealed = [];
-  let lock = false;
-  let knownSymbols = {}; // برای مهمان
+  let role = '';
+  let mediaRecorder;
+  let audioChunks = [];
+  let isRecording = false;
+  let recordTimer;
+  let timeLeft = 10;
 
-  // شروع فرآیند پیدا کردن حریف
-  function init() {
-    // 1. تلاش برای ساختن اتاق (میزبان شدن)
-    peer = new Peer(ROOM_ID);
+  const micBtn = document.getElementById('mic-btn');
+  const timerEl = document.getElementById('timer');
+  const hintEl = document.getElementById('mic-hint');
+
+  // مدیریت رویدادهای لمس و کلیک برای موبایل و دسکتاپ
+  micBtn.addEventListener('touchstart', startRecording, { passive: false });
+  micBtn.addEventListener('touchend', stopRecording);
+  micBtn.addEventListener('touchcancel', stopRecording);
+  micBtn.addEventListener('mousedown', startRecording);
+  micBtn.addEventListener('mouseup', stopRecording);
+  micBtn.addEventListener('mouseleave', stopRecording);
+
+  // جلوگیری از منوی کلیک راست در حین نگه داشتن
+  micBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+  function createRoom() {
+    const room = document.getElementById('room-code').value.trim();
+    if (!room) return alert('کد اتاق را وارد کنید');
+    
+    role = 'host';
+    peer = new Peer(room);
     
     peer.on('open', () => {
-      role = 'host';
-      document.getElementById('loading-text').innerText = 'منتظر اتصال حریف...';
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('walkie-talkie').style.display = 'flex';
+      document.getElementById('status-bar').innerText = 'منتظر اتصال حریف...';
     });
 
-    // اگر اتاق از قبل وجود داشت (یعنی نفر اول آنلاین است)، به عنوان مهمان وصل شو
-    peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        peer.destroy(); // بستن تلاش اول
-        role = 'guest';
-        document.getElementById('loading-text').innerText = 'در حال اتصال به حریف...';
-        
-        peer = new Peer(); // ساختن آی‌دی رندوم برای مهمان
-        peer.on('open', () => {
-          conn = peer.connect(ROOM_ID);
-          setupConnection();
-        });
-      }
-    });
-
-    // گوش دادن به اتصال مهمان (برای میزبان)
     peer.on('connection', (connection) => {
-      // اگر قبلاً کسی وصل شده، اتصال جدید رو رد کن
-      if (conn) { connection.close(); return; }
       conn = connection;
       setupConnection();
     });
+    
+    peer.on('error', (err) => alert('خطا: ' + err.message + '\nشاید این کد اتاق قبلاً استفاده شده است.'));
+  }
+
+  function joinRoom() {
+    const room = document.getElementById('room-code').value.trim();
+    if (!room) return alert('کد اتاق را وارد کنید');
+    
+    role = 'guest';
+    peer = new Peer();
+    
+    peer.on('open', () => {
+      conn = peer.connect(room);
+      setupConnection();
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('walkie-talkie').style.display = 'flex';
+      document.getElementById('status-bar').innerText = 'در حال اتصال...';
+    });
+    
+    peer.on('error', (err) => alert('خطا در اتصال: ' + err.message));
   }
 
   function setupConnection() {
     conn.on('open', () => {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('game').style.display = 'block';
-
-      if (role === 'host') {
-        deck = [...symbols, ...symbols].sort(() => Math.random() - 0.5);
-        conn.send({ type: 'init', deck: deck });
-        startGame('host');
-      }
+      document.getElementById('status-bar').innerText = '✅ متصل شد! می‌توانید صحبت کنید.';
+      document.getElementById('status-bar').style.color = '#a6e3a1';
     });
 
+    // دریافت پیام صوتی از حریف
     conn.on('data', (data) => {
-      // تنظیمات اولیه برای مهمان
-      if (role === 'guest' && data.type === 'init') {
-        deck = data.deck;
-        startGame('host');
-      }
-
-      // پیام‌های دریافتی برای مهمان
-      if (role === 'guest') {
-        if (data.type === 'reveal') {
-          revealed.push(data.index);
-          knownSymbols[data.index] = data.symbol;
-          renderBoard();
-        } else if (data.type === 'match') {
-          matched[data.indices[0]] = true;
-          matched[data.indices[1]] = true;
-          hostScore = data.scores.host;
-          guestScore = data.scores.guest;
-          updateScores();
-          revealed = [];
-          renderBoard();
-        } else if (data.type === 'hide') {
-          revealed = [];
-          renderBoard();
-        } else if (data.type === 'turn') {
-          turn = data.turn;
-          updateStatus();
-        } else if (data.type === 'lock') {
-          lock = true;
-        } else if (data.type === 'unlock') {
-          lock = false;
-        } else if (data.type === 'game-over') {
-          alert(data.msg);
-          document.getElementById('board').style.pointerEvents = 'none';
-        }
-      }
-
-      // پردازش کلیک مهمان (توسط میزبان)
-      if (role === 'host' && data.type === 'click') {
-        handleGuestClick(data.index);
+      if (data.type === 'audio') {
+        addAudioToUI(data.data, 'them');
       }
     });
 
-    // 🚨 وقتی حریف از بازی بیرون می‌پرد
     conn.on('close', () => {
-      if (document.getElementById('game').style.display === 'block') {
-        alert('🚪 حریف از بازی خارج شد!\n🎉 شما برنده شدید!');
-        document.getElementById('board').style.pointerEvents = 'none';
-        document.getElementById('status').innerText = 'شما برنده شدید!';
-      }
+      document.getElementById('status-bar').innerText = '❌ اتصال قطع شد.';
+      document.getElementById('status-bar').style.color = '#f38ba8';
     });
   }
 
-  function startGame(firstTurn) {
-    turn = firstTurn;
-    renderBoard();
-    updateScores();
-    updateStatus();
-  }
+  // شروع ضبط صدا
+  async function startRecording(e) {
+    if (e) e.preventDefault();
+    if (isRecording || !conn || !conn.open) return;
 
-  function handleClick(index) {
-    if (lock || matched[index] || revealed.includes(index)) return;
-    
-    if (role === 'host') {
-      if (turn !== 'host') return;
-      hostHandleClick(index);
-    } else {
-      if (turn !== 'guest') return;
-      conn.send({ type: 'click', index: index });
-    }
-  }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
 
-  function hostHandleClick(index) {
-    revealed.push(index);
-    renderBoard();
-    if (revealed.length === 2) checkMatch('host');
-  }
+      mediaRecorder.ondataavailable = event => {
+        if (event.data.size > 0) audioChunks.push(event.data);
+      };
 
-  function handleGuestClick(index) {
-    if (turn !== 'guest' || lock || matched[index] || revealed.includes(index)) return;
-    revealed.push(index);
-    conn.send({ type: 'reveal', index: index, symbol: deck[index] });
-    renderBoard();
-    if (revealed.length === 2) checkMatch('guest');
-  }
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = () => {
+          const base64data = reader.result;
+          
+          // نمایش در صفحه خودم
+          addAudioToUI(base64data, 'me');
+          
+          // ارسال برای حریف
+          if (conn && conn.open) {
+            conn.send({ type: 'audio', data: base64data });
+          }
+        };
+        
+        // خاموش کردن میکروفون برای آزاد کردن منابع
+        stream.getTracks().forEach(track => track.stop());
+      };
 
-  function checkMatch(who) {
-    lock = true;
-    const [i, j] = revealed;
-    
-    if (deck[i] === deck[j]) {
-      matched[i] = true;
-      matched[j] = true;
+      mediaRecorder.start();
+      isRecording = true;
       
-      // افزایش امتیاز
-      if (who === 'host') hostScore++; else guestScore++;
+      // تغییر ظاهر دکمه
+      micBtn.classList.add('recording');
+      timerEl.style.display = 'block';
+      hintEl.innerText = 'در حال ضبط... دکمه را رها کنید';
       
-      conn.send({ type: 'match', indices: [i, j], scores: { host: hostScore, guest: guestScore } });
-      updateScores();
-      revealed = [];
-      renderBoard();
-      lock = false;
-      turn = who; // همان نفر دوباره بازی می‌کند
-      conn.send({ type: 'turn', turn: turn });
+      // شروع تایمر ۱۰ ثانیه‌ای
+      timeLeft = 10;
+      timerEl.innerText = timeLeft;
       
-      // بررسی پایان بازی
-      if (matched.every(m => m)) {
-        let hostMsg = hostScore > guestScore ? '🎉 شما برنده شدید!' : (guestScore > hostScore ? '😔 حریف برنده شد!' : '🤝 مساوی شد!');
-        let guestMsg = guestScore > hostScore ? '🎉 شما برنده شدید!' : (hostScore > guestScore ? '😔 حریف برنده شد!' : '🤝 مساوی شد!');
-        conn.send({ type: 'game-over', msg: guestMsg });
-        alert(hostMsg);
-        lock = true;
-        return;
-      }
-    } else {
-      // جفت نبود
-      conn.send({ type: 'lock' });
-      setTimeout(() => {
-        revealed = [];
-        turn = who === 'host' ? 'guest' : 'host';
-        lock = false;
-        conn.send({ type: 'hide' });
-        conn.send({ type: 'turn', turn: turn });
-        conn.send({ type: 'unlock' });
-        renderBoard();
-        updateStatus();
+      recordTimer = setInterval(() => {
+        timeLeft--;
+        timerEl.innerText = timeLeft;
+        if (timeLeft <= 0) {
+          stopRecording();
+        }
       }, 1000);
-    }
-    updateStatus();
-  }
 
-  function renderBoard() {
-    const boardEl = document.getElementById('board');
-    boardEl.innerHTML = '';
-    for (let i = 0; i < 12; i++) {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.onclick = () => handleClick(i);
-      
-      if (matched[i]) {
-        card.classList.add('matched');
-        card.innerText = role === 'host' ? deck[i] : knownSymbols[i];
-      } else if (revealed.includes(i)) {
-        card.classList.add('flipped');
-        card.innerText = role === 'host' ? deck[i] : knownSymbols[i];
-      } else {
-        card.innerText = '?';
-      }
-      boardEl.appendChild(card);
+    } catch (err) {
+      alert('دسترسی به میکروفون امکان‌پذیر نیست. لطفاً مجوز دهید.');
+      console.error(err);
     }
   }
 
-  function updateScores() {
-    // هر کسی می‌بینه "شما" مال خودشه و "حریف" مال طرف مقابل
-    document.getElementById('my-score').innerText = role === 'host' ? hostScore : guestScore;
-    document.getElementById('op-score').innerText = role === 'host' ? guestScore : hostScore;
-  }
+  // توقف ضبط
+  function stopRecording() {
+    if (!isRecording) return;
+    
+    clearInterval(recordTimer);
+    isRecording = false;
+    
+    // بازگرداندن ظاهر دکمه
+    micBtn.classList.remove('recording');
+    timerEl.style.display = 'none';
+    hintEl.innerText = 'برای ضبط، دکمه را نگه دارید';
 
-  function updateStatus() {
-    if (turn === role) {
-      document.getElementById('status').innerText = 'نوبت شماست! دو تا کارت بزن.';
-    } else {
-      document.getElementById('status').innerText = 'نوبت حریف است...';
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
     }
   }
 
-  // شروع بازی
-  init();
+  // افزودن پلیر به صفحه
+  function addAudioToUI(base64Audio, sender) {
+    const messagesDiv = document.getElementById('messages');
+    
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'audio-msg ' + sender;
+    
+    const label = document.createElement('span');
+    label.innerText = sender === 'me' ? '🎤 صدای شما:' : '🎧 صدای حریف:';
+    
+    const audioEl = document.createElement('audio');
+    audioEl.controls = true;
+    audioEl.src = base64Audio;
+    
+    msgDiv.appendChild(label);
+    msgDiv.appendChild(audioEl);
+    messagesDiv.appendChild(msgDiv);
+    
+    // اسکرول خودکار به پایین
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
 </script>
 
 </body>
-  </html>
+</html>
